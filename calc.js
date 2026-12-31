@@ -334,7 +334,7 @@ function calcOwnershipCost(o) {
 // new regime's own legitimate peak (the §87A relief band, where the
 // marginal rate is a flat, exact 104% including cess) sits well under this
 // cap and is never touched by it.
-// Standard deduction (FY2025-26 — ₹75,000 new regime / ₹50,000 old regime)
+// Standard deduction (FY2026-27, unchanged from FY2025-26 — ₹75,000 new regime / ₹50,000 old regime)
 // and the old regime's ₹1,50,000 80C cap on EPF, applied to gross pay plus
 // any extra taxable amount (a lease carve-out's perquisite, e.g.) landing
 // before the floor at 0. Shared by calcLeaseMarginalRate() below and

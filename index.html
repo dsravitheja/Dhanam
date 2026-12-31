@@ -15,7 +15,24 @@
      precached PNGs — no new asset, nothing to add to sw.js's ASSETS. -->
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="icon" href="dhanamlogo.png">
+<!-- Link preview. These addresses must be absolute. If the site moves to its
+     own domain, replace https://dsravitheja.github.io/Dhanam/ here and in
+     every <tool>/index.html (grep for it). -->
 <title>Dhanam — Personal Financial Hub</title>
+<meta name="description" content="Free calculators for Indian car buyers, home buyers and SIP investors, plus a private net worth tracker. No login; nothing you type leaves your device.">
+<link rel="canonical" href="https://dsravitheja.github.io/Dhanam/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dhanam">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="Dhanam — Personal Financial Hub">
+<meta property="og:description" content="Free calculators for Indian car buyers, home buyers and SIP investors, plus a private net worth tracker. No login; nothing you type leaves your device.">
+<meta property="og:url" content="https://dsravitheja.github.io/Dhanam/">
+<meta property="og:image" content="https://dsravitheja.github.io/Dhanam/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dhanam. Money calculators for India: car, home, SIP and net worth. Nothing you type leaves your device.">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 /* Self-hosted fonts (R5, Phase 4): subsetted to latin + latin-ext (needed for
    the ₹ sign, U+20B9, which Google's plain "latin" subset excludes) from the
@@ -637,6 +654,8 @@ input:checked + .ts-slider::before { background:var(--accent); transform:transla
 .hub-tab:hover:not(:disabled) { color:var(--text); }
 .hub-tab.active { color:var(--accent); border-bottom-color:var(--accent); }
 .hub-tab:disabled { opacity:.35; cursor:not-allowed; }
+/* Clears the sticky hub nav when a direct link scrolls to a Home panel. */
+.section-panel { scroll-margin-top:64px; }
 .hub-content { display:none; }
 .hub-content.active { display:block; }
 
@@ -2128,7 +2147,7 @@ input:checked + .ts-slider::before { background:var(--accent); transform:transla
         <ul style="font-size:12px;color:var(--text-dim);line-height:2;padding-left:16px;">
           <li>Perquisite rates effective 1 Apr 2026 (Income-tax Rules, 2026).</li>
           <li>Old regime here: standard deduction + 80C only, no HRA.</li>
-          <li>New regime (FY2025-26): ₹75,000 deduction; rebate tapers near ₹12.7L.</li>
+          <li>New regime (FY2026-27): ₹75,000 deduction; rebate tapers near ₹12.7L.</li>
           <li>EPF deduction is what you enter, not derived from salary.</li>
           <li>Carve-out lowers CTC; employer pays the EMI, fuel, driver.</li>
           <li>Most employer car policies are carve-outs, not CTC additions.</li>
@@ -2704,7 +2723,7 @@ input:checked + .ts-slider::before { background:var(--accent); transform:transla
       <div class="provenance-row">
         <div class="provenance-term">Income tax — new regime</div>
         <div class="provenance-value">Standard slabs; §87A rebate to ₹12L taxable, with marginal relief tapering to ≈₹12.71L</div>
-        <div class="provenance-date">As of: FY2025-26, as stated in Dhanam Car's caveats</div>
+        <div class="provenance-date">As of: FY2026-27 — unchanged from FY2025-26; checked 2026-12-31 against secondary sources</div>
       </div>
       <div class="provenance-row">
         <div class="provenance-term">Income tax — old regime</div>
@@ -2930,7 +2949,7 @@ input:checked + .ts-slider::before { background:var(--accent); transform:transla
 // cached shell without knowing it). Bump this BY HAND alongside sw.js's CACHE
 // version whenever a user-visible change ships — the two are not derived from
 // one another, so both need editing.
-const BUILD_STAMP = '2026-10-03.1';
+const BUILD_STAMP = '2026-12-31.1';
 
 // =====================================================================
 // PUBLIC-BETA FEEDBACK LINK (2026-09-26)
@@ -3483,6 +3502,7 @@ function toggleSection(id) {
     // Show combined button if both sections have been used
     updateCombinedButtons();
   }
+  syncRoute();
 }
 
 function syncUCToDetail() {
@@ -4637,6 +4657,76 @@ function switchHub(tab) {
   // tile's own entry point (CR2), not every tile unconditionally.
   if (tab === 'car') { switchCarTile(carActiveTile); }
   if (tab === 'worth') renderWorth();
+  syncRoute();
+}
+
+// =====================================================================
+// DIRECT LINKS — one #address per tool
+// =====================================================================
+// key (the part after '#') -> [hub, sub-view, page title]. Keys match
+// FEEDBACK_PARTS where both exist. Tools that also have a <key>/index.html
+// page (own link preview, redirects here) rely on these keys: don't rename.
+const ROUTES = Object.freeze({
+  'worth':        ['worth', '', 'Net worth tracker'],
+  'grow':         ['sip', 'monthly', 'SIP calculator'],
+  'grow-stepup':  ['sip', 'stepup', 'Step-up SIP calculator'],
+  'grow-lumpsum': ['sip', 'lumpsum', 'Lumpsum calculator'],
+  'home':         ['apartment', '', 'Home buying calculators'],
+  'home-cost':    ['apartment', 'detail', 'What will this property cost?'],
+  'home-loan':    ['apartment', 'loan', 'Home loan calculator'],
+  'home-disb':    ['apartment', 'disb', 'Pre-EMI calculator'],
+  'car-buy':      ['car', 'buy', 'Car on-road cost and EMI'],
+  'car-compare':  ['car', 'compare', 'Which car costs less to own?'],
+  'car-lease':    ['car', 'lease', 'Car loan or company lease?'],
+  'about':        ['about', '', 'About'],
+});
+const BASE_TITLE = document.title;
+let routeReady = false;   // off during init and while applyRoute() is switching views
+let currentRoute = '';    // '' is the landing page
+
+// Reads the address off what is on screen, so there is no second copy of
+// "which view is open" to drift.
+function visibleRoute() {
+  const active = document.querySelector('.hub-content.active');
+  const hub = active ? active.id.slice(4) : 'landing';
+  let sub = '';
+  if (hub === 'car') sub = carActiveTile;
+  if (hub === 'apartment') sub = SECTION_IDS.find(id => el('section-' + id).classList.contains('open')) || '';
+  if (hub === 'sip') sub = ['monthly', 'stepup', 'lumpsum'].find(t => el('spt-' + t).classList.contains('active'));
+  return Object.keys(ROUTES).find(k => ROUTES[k][0] === hub && ROUTES[k][1] === sub) || '';
+}
+
+// Every view switch ends here. A new hub is a Back-button step; moving
+// within a hub only rewrites the address. History calls can throw (some
+// file:// contexts), and navigation must keep working if they do.
+function syncRoute() {
+  if (!routeReady) return;
+  const next = visibleRoute();
+  const hubOf = k => (ROUTES[k] || ['landing'])[0];
+  const method = hubOf(next) === hubOf(currentRoute) ? 'replaceState' : 'pushState';
+  const url = location.pathname + location.search + (next ? '#' + next : '');
+  currentRoute = next;
+  document.title = next ? `${ROUTES[next][2]} — Dhanam` : BASE_TITLE;
+  if (url === location.pathname + location.search + location.hash) return;
+  try { history[method](null, '', url); } catch (e) {}
+}
+
+// Opens whatever the address names; anything unknown is the landing page.
+function applyRoute() {
+  const key = location.hash.slice(1);
+  const known = Object.prototype.hasOwnProperty.call(ROUTES, key);
+  const [hub, sub] = known ? ROUTES[key] : ['landing', ''];
+  routeReady = false;
+  if (hub === 'car') carActiveTile = sub;
+  switchHub(hub);
+  if (hub === 'sip') switchSIPPlannerTab(sub);
+  if (hub === 'apartment') {
+    const open = SECTION_IDS.find(id => el('section-' + id).classList.contains('open')) || '';
+    if (open !== sub) toggleSection(sub || open);
+  }
+  currentRoute = visibleRoute();
+  routeReady = true;
+  syncRoute();
 }
 
 // =====================================================================
@@ -4721,6 +4811,7 @@ function switchCarTile(name) {
     if (panel) panel.classList.toggle('active', isActive);
   });
   renderActiveCarTile();
+  syncRoute();
 }
 
 // The ONE per-tile dispatch (CR8): every shared-term input and
@@ -5730,6 +5821,7 @@ function switchSIPPlannerTab(tab) {
     if (content) content.style.display = active ? '' : 'none';
     if (btn) { btn.classList.toggle('active', active); btn.setAttribute('aria-selected', active); }
   });
+  syncRoute();
 }
 
 function sipMilestones(maxYears) {
@@ -6620,6 +6712,15 @@ function renderCCOwnCurve(rows) {
   set('cc-owncurve-resale-lbl', `Est. resale value at year ${N} (IRDAI schedule) — not part of the ranking`);
   set('cc-owncurve-resale', fmt(row.result.resaleValue));
 }
+
+// Last on purpose: a direct link can open any hub, so every const/let above
+// must already be initialised.
+applyRoute();
+// A linked Home panel sits below Quick Estimate; bring it into view.
+if (ROUTES[currentRoute] && ROUTES[currentRoute][0] === 'apartment' && ROUTES[currentRoute][1]) {
+  el('section-' + ROUTES[currentRoute][1]).scrollIntoView();
+}
+window.addEventListener('popstate', applyRoute);
 </script>
 </body>
 </html>

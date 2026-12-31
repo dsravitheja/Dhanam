@@ -1,4 +1,4 @@
-const CACHE = 'apt-cost-v35';
+const CACHE = 'apt-cost-v36';
 // R29, Phase 4b: a cache write must never surface as an error — the response
 // has already been returned to the page by the time this runs, so a rejected
 // cache.put would otherwise become an unhandled promise rejection in the SW
@@ -17,7 +17,10 @@ const ASSETS = [
   './fonts/inter-latin.woff2', './fonts/inter-latinext.woff2',
   './fonts/playfair-display-latin.woff2', './fonts/playfair-display-latinext.woff2',
   './fonts/dm-mono-400-latin.woff2', './fonts/dm-mono-400-latinext.woff2',
-  './fonts/dm-mono-500-latin.woff2', './fonts/dm-mono-500-latinext.woff2'
+  './fonts/dm-mono-500-latin.woff2', './fonts/dm-mono-500-latinext.woff2',
+  // Shareable per-tool pages: each redirects into the app at that tool.
+  './worth/', './grow/', './home-cost/', './home-loan/', './home-disb/',
+  './car-buy/', './car-compare/', './car-lease/'
 ];
 
 self.addEventListener('install', e => {
@@ -46,14 +49,26 @@ self.addEventListener('fetch', e => {
   // treatment as the HTML shell, and the two can never skew across a deploy.
   const isCalcJs = new URL(req.url).pathname.replace(/\/+$/, '').endsWith('/calc.js');
 
-  if (isHTML || isCalcJs) {
+  // Only the app's own address may read or write the cached shell. Any other
+  // HTML page (car-lease/, tests.html, a 404) stored under './index.html'
+  // would replace the app offline.
+  const scope = new URL(self.registration.scope).pathname;
+  const path = new URL(req.url).pathname;
+  const isShell = isHTML && (path === scope || path === scope + 'index.html');
+
+  if (isHTML && !isShell) {
+    e.respondWith(
+      fetch(req).catch(() =>
+        caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+    );
+  } else if (isShell || isCalcJs) {
     // Network-first for the app shell so deploys appear immediately,
     // falling back to cache when offline.
-    const key = isHTML ? './index.html' : './calc.js';
+    const key = isShell ? './index.html' : './calc.js';
     e.respondWith(
       fetch(req)
         .then(res => {
-          safePut(key, res.clone());
+          if (res.ok) safePut(key, res.clone());
           return res;
         })
         .catch(() => caches.match(key))

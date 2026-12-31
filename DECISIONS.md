@@ -155,3 +155,9 @@ Full plan and task breakdown: `TASK-CAR-REDESIGN.md`. Every entry below describe
 - **⚠ Don't embed or iframe the form.** An embedded form would load `docs.google.com` the moment the page (or the embedding hub) renders, not on a click — the exact background request invariant 1 exists to prevent. A same-tab redirect was also rejected: it would navigate the user's only tab away from a live calculator session mid-input. `target="_blank"` keeps the app tab alive.
 - **The controls are real `<a target="_blank" rel="noopener noreferrer">` elements with a static (un-prefilled) `href`, not buttons that call `window.open()`.** `prepFeedbackLink()` swaps in the prefilled URL from the `onclick`, but if that throws for any reason the anchor's original `href` still opens the plain form — the link is never fully dead.
 - **`hub-apartment`'s single feedback link resolves `home` → `home-cost`/`home-loan`/`home-disb` at click time** from whichever `.section-panel` currently has the `open` class (the same check `toggleSection()` uses) — one link, not three, for a hub whose actual sub-tool varies by which accordion panel is open.
+
+## Direct links (2026-12-31)
+
+- **Every tool has its own address; owner request.** Supersedes the "no back-button/deep-link state" half of CD-2's default; the tile row is still the tab bar. → `ARCHITECTURE.md` §Direct links.
+- **`#` addresses inside the app, small redirecting pages for sharing.** Real paths inside the app would break its relative asset URLs; `#` alone can't carry a per-tool preview. ⚠ don't rename a `ROUTES` key — shared links depend on it.
+- **Tax year label moved to FY2026-27, no figure changed.** Slabs, §87A rebate and standard deduction were checked 2026-12-31 against secondary sources, not the Finance Act text. ⚠ recheck after the February 2027 Budget.

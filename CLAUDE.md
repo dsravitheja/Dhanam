@@ -24,7 +24,8 @@ Dependency-free static site. The only automated tests cover `calc.js`'s pure fun
 Most of the app is one file, `index.html` (~5,600 lines: inline `<style>` then inline `<script>`). Support files:
 
 - `calc.js` — the app's **pure** financial-calculation functions (no DOM access). Loaded by `index.html` via `<script src>` **before** the inline script, and by `tests.js`/`tests.html` in Node/browser. Any new calculation that doesn't touch the DOM belongs here; anything DOM-coupled (`render*`, `calc*` reading `v()`/`chk()`/`el()`) stays in `index.html`. **Served network-first by `sw.js`, like the HTML shell** — it's API-locked to the inline script and must never skew from it across a deploy.
-- `sw.js` — service worker. Network-first for the app shell (`index.html` **and** `calc.js`); cache-first for everything else, `cache.put`-ing misses. `ASSETS` precaches the shell, `calc.js`, `manifest.json`, the logo, both manifest icons, and all 8 font files. `CACHE` is a hand-bumped version string (`apt-cost-v35` as of the 2026-10-03 Car close-out) — bump it on any change that should bust old caches.
+- `sw.js` — service worker. Network-first for the app shell (`index.html` **and** `calc.js`); cache-first for everything else, `cache.put`-ing misses. `ASSETS` precaches the shell, `calc.js`, `manifest.json`, the logo, both manifest icons, and all 8 font files. `CACHE` is a hand-bumped version string (`apt-cost-v36` as of the 2026-12-31 direct-links ship) — bump it on any change that should bust old caches.
+- `<tool>/index.html` (8: `worth`, `grow`, `home-cost`, `home-loan`, `home-disb`, `car-buy`, `car-compare`, `car-lease`) — shareable pages carrying that tool's own link preview; each redirects to `../#<tool>`. `og-image.jpg` is the shared preview picture.
 - `manifest.json` — PWA metadata. `fonts/` — 8 self-hosted `woff2` files (each family ships **latin + latin-ext** `@font-face` rules; latin-ext carries `₹` U+20B9 — never drop it).
 
 ### The hubs
@@ -71,6 +72,7 @@ These apply to almost any change. The reasoning and history for each is in `DECI
 | Compare Cars (`cc-*`), ranking, resale reveal, cross-mode card | `ARCHITECTURE.md` §Compare Cars specifics; `DECISIONS.md` §Compare Cars |
 | `hub-worth`, `worthSnapshot`, the reverse Worth bridge | `ARCHITECTURE.md` §Dhanam Worth specifics; §Persistence layer |
 | persistence / `saveState` / backup / erase | `ARCHITECTURE.md` §Persistence layer; `UX-ANALYSIS.md` §2 |
+| direct links, `ROUTES`, link previews, moving domain | `ARCHITECTURE.md` §Direct links |
 | any chart | `ARCHITECTURE.md` §Charts |
 | CSS, fonts, the 16px rule | `ARCHITECTURE.md` §Styling |
 | icons | `ARCHITECTURE.md` §Icons |
@@ -84,7 +86,7 @@ These apply to almost any change. The reasoning and history for each is in `DECI
 
 - **`ARCHITECTURE.md`** — how each subsystem works and the non-obvious constraints (the old per-hub "specifics" sections).
 - **`DECISIONS.md`** — append-only "we chose X over Y, don't revert" log, indexed by R / B / D number.
-- **`MANUAL-TESTS.md`** — the 92-item by-hand regression checklist.
+- **`MANUAL-TESTS.md`** — the 95-item by-hand regression checklist.
 - `UX-ANALYSIS.md` / `ARCHITECTURE-ANALYSIS.md` / `COLOR-PALETTE-ANALYSIS.md` — the D-numbered findings and full rationale.
 - `TASK-UX-REDESIGN.md` — the R-numbered work items and B-numbered owner calls.
 - `TASK-SIMPLIFY.md` — the S-numbered simplification plan (S1–S12 shipped; S14–S17 restructure not started).
