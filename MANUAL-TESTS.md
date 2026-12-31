@@ -2,7 +2,7 @@
 
 No DOM-level test framework exists. `node tests.js` covers `calc.js`'s pure
 functions only (see *Testing* in `CLAUDE.md`); everything DOM-coupled is
-verified by hand against this list (92 items).
+verified by hand against this list (95 items).
 
 Re-run the relevant items by hand (`python3 -m http.server`) whenever touching
 `hub-landing`, `section-disb`, `hub-worth`, the persistence layer, navigation,
@@ -150,3 +150,9 @@ page and report back if behaviour doesn't match.
 91. **One lease profile (CR9/CD-5, 2026-10-01)**: in Company car lease, the glance's hero equals its three lines summed and the Loan net minus Lease net from the side-by-side cards (open the closed "How do lease and loan compare side by side?" collapse; its header preview shows both nets); changing `car-basic`, the regime, bonus, EPF, engine or driver moves the glance, the payslip panel and tile 2's lease ranking together; `grep -n 'lg-basic\|lg-regime\|leasePanelOpened' index.html` returns nothing.
 
 92. **Follow-up sections start closed (2026-10-01)**: in all three Car tiles the primary answer is open on first paint and every follow-up collapse starts with aria-expanded="false", opens/closes by keyboard (Tab + Enter/Space), and its open state is not written to `dhanam.v1` and resets on reload. Owner asked for gradual reveal. Hiding results until input would break the governing rule (an answer with zero typed inputs) and repeat what S7 deleted. Instead each tile keeps its first answer open; tile 1's cash comparison and underwater check and tile 3's side-by-side cards are closed collapses whose header shows the answer in a few words. Tile 1 labels its prefilled car as an example until the first edit. ⚠ Don't gate the primary hero behind input.
+
+93. **Direct links (2026-12-31)**: every `ROUTES` key opens its tool from a cold load (`#car-lease`, `#home-loan`, `#grow-stepup`, …); an unknown `#key` lands on Home with a clean address; Back/Forward step between hubs and typed values survive; switching tiles, panels or sub-tabs changes the address without adding a Back step.
+
+94. **Tool pages (2026-12-31)**: `/car-lease/` and the seven others redirect into the app at that tool, and Back does not bounce through the redirect; each has its own title and description, and a pasted link shows the preview picture.
+
+95. **Offline after visiting another page (2026-12-31)**: online, open the app, then `tests.html`; go offline and open the app — it must be Dhanam, not the tests page. `/car-lease/` also opens offline.

@@ -9,7 +9,7 @@ index points here.
 **Cross-references** to *Testing*, *Naming / ID conventions*, *Core calculation
 functions*, and the numbered *Color rules* point to sections that live in
 `CLAUDE.md`. The append-only log of "we chose X over Y, don't revert" lives in
-`DECISIONS.md` (indexed by R / B / D number). The 92-item by-hand regression
+`DECISIONS.md` (indexed by R / B / D number). The 95-item by-hand regression
 list lives in `MANUAL-TESTS.md`.
 
 ---
@@ -41,6 +41,16 @@ The hubs:
 `renderLandingWorth()` is the **second** consumer of `worthSnapshot()` (the first is `renderAdvWorthBridge()`, R65) — it reads `DS` only, never the `w-a-*`/`w-l-*` DOM inputs, so it renders correctly even when `hub-worth` has never been opened this session. It has three faces, chosen by what `worthSnapshot()`/`worthDelta()` return: **invitation** (`worthSnapshot()` returns `null` — no balance sheet yet; copy + one button into `hub-worth`, no `₹`/`0`/`—` in a hero slot, matching `worthSnapshot()`'s own no-fabricated-zero rule); **"just started"** (a balance sheet exists but `worthDelta()` has no comparison base yet — same state in which `renderWorth()`'s own change tile shows nothing at all; the landing card instead names the `savedAtLabel()` date so the visit isn't silent); and **delta** (reuses `worthDelta()` — the exact comparison `renderWorth()`'s own change tile uses, so the two can never independently disagree, same discipline as `calcNetWorthProjection()`'s single call site). Storage states (`storageEvicted`/`storageUnreadable`/`storageFailed`) are surfaced on this card too, not just `#w-notice` inside the hub — the one failure class a reload can't rescue the user from (§2.3) must not read as a silently empty card on the app's first screen. Called once at init (right after `loadState()`, since `buildWorth()`'s `worthBuilt` latch means `renderWorth()` itself never runs on a cold load unless `hub-worth` is opened) and again at the tail of every `renderWorth()` call, so editing the balance sheet and returning to the landing page without a reload shows the update immediately.
 
 **B14 answered delta-only (2026-08-16) — this card never renders the absolute net-worth figure.** `.amounts-hidden`/"Hide amounts" is scoped to `#worth-main` (D15) and cannot reach the landing page, so R69 ("resolve D15 before the hero ships") is satisfied by construction here rather than by extending the blur mechanism: the delta amount itself (e.g. "Up ₹2.0L (+2.2%)") is what B14 approved showing; the landing card's basis line deliberately omits the `"· was ₹X"` clause that `renderWorth()`'s own `#w-change-basis` prints inside the hub, because that clause states the *previous absolute total* — exactly the figure "Hide amounts" exists to protect, and exactly what would leak if copied verbatim onto a page "Hide amounts" can't touch. If a future phase ever moves this card off delta-only, that clause (and the rest of D15/B14's app-wide-setting branch) has to be revisited, not just copied in.
+
+### Direct links (2026-12-31)
+
+`ROUTES` maps an address key (`#car-lease`) to `[hub, sub-view, page title]`. `syncRoute()` runs at the end of every view switch (`switchHub`, `switchCarTile`, `toggleSection`, `switchSIPPlannerTab`) and reads the address off the DOM via `visibleRoute()`; there is no second record of which view is open. Changing hub pushes a history entry (Back works); moving within a hub replaces it. `applyRoute()` does the reverse at load and on `popstate`; an unknown key opens the landing page. Its init call is the **last** statement of the inline script because a link can open any hub, so every `const`/`let` must already exist.
+
+**Why `<tool>/index.html` exists.** Link-preview crawlers never see the part after `#`, so every `#` link previews identically. The eight tool pages carry their own title and description, then redirect to `../#<tool>`. Share `…/car-lease/`, not `…/#car-lease`. Adding one means: the page, a `ROUTES` key, and a line in `sw.js`'s `ASSETS`.
+
+**Service worker.** Only the app's own address reads or writes the cached `./index.html`. Before this, *any* HTML navigation (even `tests.html` or a 404) was stored as the offline app.
+
+**Domain.** The site is served at `dhanam.dasikalabs.com` (`CNAME` file, GitHub Pages; `dsravitheja.github.io/Dhanam/` redirects there). Preview tags need absolute URLs: `grep -rl "dhanam.dasikalabs.com" --include=index.html .` lists all nine files. `localStorage` belongs to the origin, so saved balance sheets did **not** follow the move from `github.io`; the only bridge is Download Backup → Restore Backup. ⚠ Keep it on its own subdomain: `sw.js`'s `activate` deletes every other cache on its origin.
 
 ### `hub-apartment` accordion
 
