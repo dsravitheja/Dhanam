@@ -50,7 +50,7 @@ The hubs:
 
 **Service worker.** Only the app's own address reads or writes the cached `./index.html`. Before this, *any* HTML navigation (even `tests.html` or a 404) was stored as the offline app.
 
-**Moving domain.** Preview tags need absolute URLs: `grep -rl "dsravitheja.github.io/Dhanam" --include=index.html .` lists all nine files. `localStorage` belongs to the origin, so saved balance sheets do **not** follow the move; back up first.
+**Domain.** The site is served at `dhanam.dasikalabs.com` (`CNAME` file, GitHub Pages; `dsravitheja.github.io/Dhanam/` redirects there). Preview tags need absolute URLs: `grep -rl "dhanam.dasikalabs.com" --include=index.html .` lists all nine files. `localStorage` belongs to the origin, so saved balance sheets did **not** follow the move from `github.io`; the only bridge is Download Backup → Restore Backup. ⚠ Keep it on its own subdomain: `sw.js`'s `activate` deletes every other cache on its origin.
 
 ### `hub-apartment` accordion
 

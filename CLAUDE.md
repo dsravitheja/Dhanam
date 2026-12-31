@@ -17,7 +17,7 @@ Dependency-free static site. The only automated tests cover `calc.js`'s pure fun
 - **Run locally**: serve the directory (`python3 -m http.server`) so the service worker and manifest register (they need `http(s)://`, not `file://`). Opening `index.html` directly works for everything except SW/PWA behaviour.
 - **Test**: `node tests.js` (zero installs) — exits 0 with a pass count, non-zero with a failure list. `tests.html` is the same assertions as a browser page.
 - **Lint/build**: none. All logic is reactive via `oninput`/`onchange`; results update live, no reload.
-- **Deploy**: manual/external — no CI or deploy config in the repo. GitHub Pages serves `main`.
+- **Deploy**: manual/external — no CI or deploy config in the repo. GitHub Pages serves `main` at `dhanam.dasikalabs.com` (`CNAME` file).
 
 ## Architecture at a glance
 
